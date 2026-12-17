@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d1117" />
+    <title>IKEA 3D Assembly — VR viewer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">I</div>
+          <div>
+            <p class="eyebrow">3D ASSEMBLY DATASET</p>
+            <h1>Room<span>3D</span></h1>
+          </div>
+        </div>
+
+        <div class="sidebar-heading">
+          <div>
+            <p class="eyebrow">COLLECTION</p>
+            <h2>Meubles</h2>
+          </div>
+          <span id="model-count" class="count-pill">6</span>
+        </div>
+        <div id="model-list" class="model-list" aria-label="Modèles disponibles"></div>
+
+        <div class="sidebar-footer">
+          <span class="status-dot"></span>
+          <span>Dataset local</span>
+          <span class="footer-separator">•</span>
+          <span>WebXR ready</span>
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">EXPLORATION IMMERSIVE</p>
+            <h2 id="topbar-title">Chargement du modèle…</h2>
+          </div>
+          <div class="topbar-actions">
+            <button id="reset-view" class="button button-secondary" type="button">Réinitialiser la vue</button>
+            <button id="fullscreen" class="icon-button" type="button" aria-label="Passer en plein écran" data-tooltip="Plein écran">↗</button>
+          </div>
+        </header>
+
+        <div id="viewer-shell" class="viewer-shell">
+          <div id="viewer" class="viewer" aria-label="Visualiseur 3D interactif"></div>
+          <div class="viewer-gradient" aria-hidden="true"></div>
+
+          <div class="viewer-toolbar glass-panel">
+            <button id="toggle-rotate" class="toolbar-button is-active" type="button" aria-pressed="true">Rotation auto</button>
+            <button id="toggle-grid" class="toolbar-button is-active" type="button" aria-pressed="true">Repère</button>
+            <button id="toggle-wireframe" class="toolbar-button" type="button" aria-pressed="false">Structure</button>
+          </div>
+
+          <div class="viewer-hint glass-panel">
+            <span class="hint-icon">✦</span>
+            <span>Glisser pour tourner · Molette pour zoomer</span>
+          </div>
+
+          <div id="loading" class="loading-state glass-panel" role="status" aria-live="polite">
+            <div class="loader-ring"></div>
+            <span id="loading-label">Chargement du modèle…</span>
+          </div>
+
+          <div id="error-state" class="error-state glass-panel" role="alert" hidden>
+            <strong>Impossible de charger ce modèle</strong>
+            <span id="error-label">Vérifie que le serveur local est démarré.</span>
+          </div>
+
+          <div id="vr-slot" class="vr-slot" aria-label="Contrôle de réalité virtuelle"></div>
+        </div>
+
+        <section class="details-grid" aria-label="Détails du modèle">
+          <article class="model-summary">
+            <div class="summary-image-wrap"><img id="model-image" class="summary-image" alt="" /></div>
+            <div>
+              <p id="model-category" class="eyebrow">MEUBLE IKEA</p>
+              <h3 id="model-name">—</h3>
+              <p id="model-description" class="muted">—</p>
+            </div>
+          </article>
+          <article class="detail-card">
+            <p class="eyebrow">FORMAT</p>
+            <strong>GLB / glTF</strong>
+            <span>Matériaux inclus</span>
+          </article>
+          <article class="detail-card">
+            <p class="eyebrow">DOCUMENTATION</p>
+            <a id="manual-link" href="#" target="_blank" rel="noreferrer">Ouvrir la notice ↗</a>
+            <span id="manual-number">PDF d’assemblage</span>
+          </article>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

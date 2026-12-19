@@ -63,6 +63,16 @@ const CATALOG = [
     variant: 0,
   },
   {
+    id: "asus-tuf",
+    kind: "Objet · informatique",
+    name: "ASUS TUF Gaming",
+    sub: "Ordinateur portable, écran ouvert",
+    placement: "floor",
+    poster: "models/meubles/asus-tuf-gaming.webp",
+    variants: [{ label: "15,6 pouces", src: "models/meubles/asus-tuf-gaming.glb" }],
+    variant: 0,
+  },
+  {
     id: "joconde",
     kind: "Tableau · test",
     name: "La Joconde",

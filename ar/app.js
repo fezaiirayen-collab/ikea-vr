@@ -145,7 +145,7 @@ function select(item, own) {
   viewer.setAttribute("ar-placement", placement);
   // Les objets importés n'ont pas d'URL publique : Scene Viewer (Android) ne peut pas les ouvrir,
   // on passe par WebXR (Android) et Quick Look (iPhone).
-  viewer.setAttribute("ar-modes", own ? "webxr quick-look" : "webxr scene-viewer quick-look");
+  viewer.setAttribute("ar-modes", own ? "webxr quick-look" : "scene-viewer webxr quick-look");
   viewer.setAttribute("scale", `${scale} ${scale} ${scale}`);
   viewer.cameraOrbit = placement === "wall" ? "0deg 90deg auto" : "35deg 70deg auto";
   viewer.cameraTarget = "auto auto auto";

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c1110" />
+  <title>Room3D — Voir chez moi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <style>
+    :root {
+      --ink: #f4f5f1; --muted: #9da49e; --line: rgba(255,255,255,.1);
+      --panel: #171d1b; --lime: #d9f57c; --canvas: #0c1110;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--canvas); color: var(--ink); font-family: "DM Sans", sans-serif; }
+    body { min-height: 100vh; background: radial-gradient(circle at 75% 5%, #1f2b22 0, var(--canvas) 45%); }
+    h1, h2 { font-family: "Space Grotesk", sans-serif; letter-spacing: -.04em; margin: 0; }
+    .eyebrow { margin: 0 0 6px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .14em; }
+
+    header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; padding-top: max(16px, env(safe-area-inset-top)); }
+    .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--lime); color: #1a2513; font: 700 22px "Space Grotesk"; transform: rotate(-8deg); }
+    header h1 { font-size: 20px; } header h1 span { color: var(--lime); }
+    header a { margin-left: auto; color: var(--muted); font-size: 13px; text-decoration: none; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 24px; max-width: 1200px; margin: 0 auto; padding: 0 20px 32px; }
+    @media (max-width: 820px) { .layout { grid-template-columns: 1fr; gap: 16px; padding: 0 12px 24px; } }
+
+    .stage { position: relative; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: linear-gradient(#e9e6df, #d6d1c6); }
+    model-viewer { width: 100%; height: min(72vh, 680px); --poster-color: transparent; }
+    @media (max-width: 820px) { model-viewer { height: 58vh; } }
+
+    .ar-button { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 14px 22px; border: 0; border-radius: 999px; background: #111; color: #fff; font: 700 15px "DM Sans"; box-shadow: 0 10px 30px rgba(0,0,0,.3); cursor: pointer; white-space: nowrap; }
+    .ar-button svg { width: 20px; height: 20px; }
+
+    .hint { position: absolute; left: 12px; top: 12px; padding: 7px 11px; border-radius: 10px; background: rgba(17,17,17,.6); color: #fff; font-size: 12px; backdrop-filter: blur(6px); }
+
+    /* Aide affichée pendant la session WebXR (Android) */
+    .ar-prompt { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); padding: 14px 18px; border-radius: 14px; background: rgba(0,0,0,.65); color: #fff; font-size: 14px; text-align: center; }
+    model-viewer[ar-status="session-started"] .ar-prompt { display: block; }
+    model-viewer[ar-tracking="not-tracking"] .ar-prompt::after { content: " (bougez doucement le téléphone)"; }
+
+    .panel { display: flex; flex-direction: column; gap: 18px; padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); }
+    .panel h2 { font-size: 30px; }
+    .sub { color: var(--muted); margin: 4px 0 0; }
+    .price { font: 700 28px "Space Grotesk"; } .price small { font-size: 14px; color: var(--muted); font-weight: 500; }
+
+    .sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .size { padding: 11px 6px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--ink); cursor: pointer; text-align: center; font: 500 13px "DM Sans"; }
+    .size strong { display: block; font-size: 15px; }
+    .size.is-selected { border-color: var(--lime); background: rgba(217,245,124,.09); color: var(--lime); }
+
+    .specs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+    .specs div { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); }
+    .specs dt { color: var(--muted); font-size: 11px; } .specs dd { margin: 2px 0 0; font-weight: 700; }
+
+    .qr { display: none; gap: 14px; align-items: center; padding: 14px; border: 1px dashed var(--line); border-radius: 14px; }
+    .qr.is-visible { display: flex; }
+    .qr-code { flex: none; padding: 6px; border-radius: 10px; background: #fff; line-height: 0; }
+    .qr-code svg, .qr-code img { width: 104px; height: 104px; }
+    .qr p { margin: 0; font-size: 13px; color: var(--muted); } .qr strong { color: var(--ink); display: block; margin-bottom: 4px; }
+
+    .steps { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-mark" aria-hidden="true">I</div>
+    <h1>Room<span>3D</span></h1>
+    <a href="../">← Catalogue meubles</a>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <model-viewer id="viewer"
+        src="models/joconde-original.glb"
+        poster="models/joconde-poster.jpg"
+        alt="Tableau La Joconde encadré, en 3D"
+        ar
+        ar-modes="webxr scene-viewer quick-look"
+        ar-placement="wall"
+        ar-scale="fixed"
+        camera-controls
+        touch-action="pan-y"
+        camera-orbit="0deg 90deg auto"
+        min-camera-orbit="-60deg 40deg auto"
+        max-camera-orbit="60deg 140deg auto"
+        shadow-intensity="0.6"
+        exposure="1.05"
+        environment-image="neutral"
+        interaction-prompt="none">
+        <button slot="ar-button" class="ar-button" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>
+          Voir chez moi
+        </button>
+        <div class="ar-prompt">Visez un mur bien éclairé, puis touchez-le pour poser le tableau</div>
+      </model-viewer>
+      <span class="hint">Glissez pour tourner · Pincez pour zoomer</span>
+    </section>
+
+    <aside class="panel">
+      <div>
+        <p class="eyebrow">TABLEAU DÉCORATIF · TEST AR</p>
+        <h2>La Joconde</h2>
+        <p class="sub">Reproduction encadrée, cadre doré mouluré</p>
+      </div>
+
+      <div class="price" id="price">249 € <small>prix fictif</small></div>
+
+      <div>
+        <p class="eyebrow">TAILLE (CADRE COMPRIS)</p>
+        <div class="sizes" id="sizes">
+          <button class="size" data-src="models/joconde-40.glb" data-dims="40 × 52 cm" data-price="69"><strong>S</strong>40 × 52</button>
+          <button class="size" data-src="models/joconde-60.glb" data-dims="60 × 78 cm" data-price="139"><strong>M</strong>60 × 78</button>
+          <button class="size is-selected" data-src="models/joconde-original.glb" data-dims="77 × 99 cm" data-price="249"><strong>L</strong>77 × 99</button>
+        </div>
+      </div>
+
+      <dl class="specs">
+        <div><dt>Dimensions</dt><dd id="dims">77 × 99 cm</dd></div>
+        <div><dt>Épaisseur</dt><dd>4,5 cm</dd></div>
+        <div><dt>Toile seule</dt><dd>53 × 77 cm (taille réelle)</dd></div>
+        <div><dt>Fixation</dt><dd>Murale</dd></div>
+      </dl>
+
+      <div class="qr" id="qr">
+        <div class="qr-code" id="qr-code"></div>
+        <p><strong>Ouvrez sur votre téléphone</strong>Scannez ce code avec l'appareil photo d'un iPhone ou d'un Android pour placer le tableau sur votre mur.</p>
+      </div>
+
+      <div>
+        <p class="eyebrow">COMMENT ÇA MARCHE</p>
+        <ol class="steps">
+          <li>Touchez « Voir chez moi »</li>
+          <li>Visez lentement un mur bien éclairé</li>
+          <li>Touchez le mur : le tableau s'y accroche à sa taille réelle</li>
+          <li>Glissez-le pour le déplacer</li>
+        </ol>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module">
+    const viewer = document.querySelector("#viewer");
+    const sizeButtons = document.querySelectorAll(".size");
+
+    sizeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sizeButtons.forEach((b) => b.classList.toggle("is-selected", b === btn));
+        viewer.src = btn.dataset.src;
+        document.querySelector("#dims").textContent = btn.dataset.dims;
+        document.querySelector("#price").innerHTML = `${btn.dataset.price} € <small>prix fictif</small>`;
+      });
+    });
+
+    // Sur ordinateur (pas d'AR possible) : afficher un QR code vers cette page
+    viewer.addEventListener("load", () => {
+      if (viewer.canActivateAR) return;
+      const box = document.querySelector("#qr");
+      try {
+        const qr = qrcode(0, "M");
+        qr.addData(location.href);
+        qr.make();
+        document.querySelector("#qr-code").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0 });
+      } catch (e) { /* bibliothèque QR indisponible : on garde juste le texte */ }
+      box.classList.add("is-visible");
+    }, { once: true });
+
+    viewer.addEventListener("ar-status", (e) => {
+      if (e.detail.status === "failed") alert("La réalité augmentée n'a pas pu démarrer sur cet appareil.");
+    });
+  </script>
+</body>
+</html>

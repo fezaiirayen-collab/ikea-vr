@@ -96,6 +96,8 @@
     .card .thumb { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; background: linear-gradient(#ecebe6, #d4d0c6) center / contain no-repeat; color: #333; font-size: 26px; }
     .card strong { font-size: 14px; } .card span { color: var(--muted); font-size: 12px; }
     .card.is-selected { border-color: var(--lime); }
+    .credits { margin: 18px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .credits a { color: var(--muted); }
     .card.add { justify-content: center; align-items: center; border-style: dashed; text-align: center; }
     .card.add .plus { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--lime); color: #1a2513; font: 700 26px "Space Grotesk"; }
     .card.add strong { font-size: 15px; }
@@ -208,6 +210,7 @@
   <section class="library">
     <h3>Objets</h3>
     <div class="cards" id="cards"></div>
+    <p class="credits">Meubles 3D : <a href="https://github.com/IKEA/IKEA3DAssemblyDataset" target="_blank" rel="noopener">IKEA 3D Assembly Dataset</a> © Inter IKEA Systems B.V., licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. Modèles compressés pour le web (géométrie Draco, textures 1024 px).</p>
   </section>
 
   <dialog id="scan-dialog">

@@ -1,18 +1,25 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
-import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
-import { VRButton } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/webxr/VRButton.js";
+// « three » est résolu par l'importmap de index.html (les modules d'exemple l'importent par ce nom).
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { VRButton } from "three/addons/webxr/VRButton.js";
 
+// Modèles compressés servis par le site (ar/models/meubles). Les fichiers de Dataset/ ne sont
+// que des pointeurs Git LFS ; les notices PDF viennent du dépôt IKEA.
+const MODELS_DIR = "ar/models/meubles/";
 const models = [
-  { id: "lack", name: "LACK", subtitle: "Table d’appoint · blanc", description: "Table d’appoint 55 × 55 cm", image: "Dataset/LACK_30449908_55x55/LACK_30449908.jpg", glb: "Dataset/LACK_30449908_55x55/glTF_glb/LACK_30449908_55x55.glb", pdf: "Dataset/LACK_30449908_55x55/pdf_documentation/AA-207276-4.pdf", manual: "AA-207276-4" },
-  { id: "eket-small", name: "EKET", subtitle: "Petit caisson · blanc", description: "Caisson 35 × 25 × 35 cm", image: "Dataset/EKET_70332124_35x25x35/EKET_70332124.jpg", glb: "Dataset/EKET_70332124_35x25x35/glTF_glb/EKET_70332124_35x25x35.glb", pdf: "Dataset/EKET_70332124_35x25x35/pdf_documentation/AA-1914763-5.pdf", manual: "AA-1914763-5" },
-  { id: "eket-large", name: "EKET", subtitle: "Caisson 2 tiroirs · blanc", description: "Caisson 70 × 35 × 35 cm", image: "Dataset/EKET_00333947_70x35x35/EKET_70332124.jpg", glb: "Dataset/EKET_00333947_70x35x35/glTF_glb/EKET_00333947_70x35x35.glb", pdf: "Dataset/EKET_00333947_70x35x35/pdf_documentation/AA-1914748-7.pdf", manual: "AA-1914748-7" },
-  { id: "bekvam-eu", name: "BEKVÄM", subtitle: "Escabeau · noir · EU", description: "Escabeau BEKVÄM, modèle EU", image: "Dataset/BEKVÄM_40463852/BEKVÄM_40463852.jpg", glb: "Dataset/BEKVÄM_40463852/glTF_glb/BEKVÄM_40463852.glb", pdf: "Dataset/BEKVÄM_40463852/pdf_documentation/AA-323406-7.pdf", manual: "AA-323406-7" },
-  { id: "bekvam", name: "BEKVÄM", subtitle: "Escabeau · noir", description: "Escabeau BEKVÄM, modèle standard", image: "Dataset/BEKVÄM_30178884/BEKVÄM_30178884.jpg", glb: "Dataset/BEKVÄM_30178884/glTF_glb/BEKVÄM_30178884.glb", pdf: "Dataset/BEKVÄM_30178884/pdf_documentation/AA-323406-7.pdf", manual: "AA-323406-7" },
-  { id: "dalfred", name: "DALFRED", subtitle: "Tabouret de bar · noir", description: "Tabouret de bar DALFRED", image: "Dataset/DALFRED_60155602/DALFRED_60155602.jpg", glb: "Dataset/DALFRED_60155602/glTF_glb/DALFRED_60155602.glb", pdf: "Dataset/DALFRED_60155602/pdf_documentation/AA-399492-11.pdf", manual: "AA-399492-11" }
+  { id: "lack", name: "LACK", subtitle: "Table d’appoint · blanc", description: "Table d’appoint 55 × 55 cm", file: "lack", pdf: "Dataset/LACK_30449908_55x55/pdf_documentation/AA-207276-4.pdf", manual: "AA-207276-4", ar: "lack" },
+  { id: "eket-small", name: "EKET", subtitle: "Petit caisson · blanc", description: "Caisson 35 × 25 × 35 cm", file: "eket-35x25x35", pdf: "Dataset/EKET_70332124_35x25x35/pdf_documentation/AA-1914763-5.pdf", manual: "AA-1914763-5", ar: "eket-small" },
+  { id: "eket-large", name: "EKET", subtitle: "Caisson 2 tiroirs · blanc", description: "Caisson 70 × 35 × 35 cm", file: "eket-70x35x35", pdf: "Dataset/EKET_00333947_70x35x35/pdf_documentation/AA-1914748-7.pdf", manual: "AA-1914748-7", ar: "eket-large" },
+  { id: "bekvam-eu", name: "BEKVÄM", subtitle: "Escabeau · noir · EU", description: "Escabeau BEKVÄM, modèle EU", file: "bekvam-eu", image: "bekvam", pdf: "Dataset/BEKVÄM_40463852/pdf_documentation/AA-323406-7.pdf", manual: "AA-323406-7", ar: "bekvam&variante=1" },
+  { id: "bekvam", name: "BEKVÄM", subtitle: "Escabeau · noir", description: "Escabeau BEKVÄM, modèle standard", file: "bekvam", pdf: "Dataset/BEKVÄM_30178884/pdf_documentation/AA-444158-9.pdf", manual: "AA-444158-9", ar: "bekvam" },
+  { id: "dalfred", name: "DALFRED", subtitle: "Tabouret de bar · noir", description: "Tabouret de bar DALFRED", file: "dalfred", pdf: "Dataset/DALFRED_60155602/pdf_documentation/AA-399492-11.pdf", manual: "AA-399492-11", ar: "dalfred" }
 ];
 
 const DATASET_SOURCE = "https://raw.githubusercontent.com/IKEA/IKEA3DAssemblyDataset/main/";
+const glbUrl = (model) => `${MODELS_DIR}${model.file}.glb`;
+const imageUrl = (model) => `${MODELS_DIR}${model.image || model.file}.webp`;
 
 const viewer = document.querySelector("#viewer");
 const loading = document.querySelector("#loading");
@@ -22,6 +29,9 @@ const errorLabel = document.querySelector("#error-label");
 const modelList = document.querySelector("#model-list");
 const modelGroup = new THREE.Group();
 const loader = new GLTFLoader();
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
+loader.setDRACOLoader(dracoLoader);
 let activeModel = models[0];
 let activeAsset = null;
 let autoRotate = true;
@@ -85,7 +95,7 @@ function makeUrl(path) {
 function createModelList() {
   modelList.innerHTML = models.map((model) => `
     <button class="model-option${model.id === activeModel.id ? " is-selected" : ""}" type="button" data-model-id="${model.id}" aria-pressed="${model.id === activeModel.id}">
-      <span class="model-thumb"><img src="${makeUrl(model.image)}" alt="" loading="lazy" /></span>
+      <span class="model-thumb"><img src="${imageUrl(model)}" alt="" loading="lazy" /></span>
       <span><strong>${model.name}</strong><span>${model.subtitle}</span></span>
     </button>
   `).join("");
@@ -98,10 +108,11 @@ function updateDetails(model) {
   document.querySelector("#topbar-title").textContent = `${model.name} · ${model.subtitle}`;
   document.querySelector("#model-name").textContent = model.name;
   document.querySelector("#model-description").textContent = model.description;
-  document.querySelector("#model-image").src = makeUrl(model.image);
+  document.querySelector("#model-image").src = imageUrl(model);
   document.querySelector("#model-image").alt = `${model.name} — ${model.subtitle}`;
   document.querySelector("#manual-link").href = makeUrl(model.pdf);
   document.querySelector("#manual-number").textContent = model.manual;
+  document.querySelector("#ar-link").href = `ar/?objet=${model.ar}`;
 }
 
 function setLoading(isLoading, label = "Chargement du modèle…") {
@@ -156,7 +167,7 @@ function selectModel(id) {
   errorState.hidden = true;
   setLoading(true);
   disposeAsset();
-  loader.load(makeUrl(activeModel.glb), (gltf) => {
+  loader.load(glbUrl(activeModel), (gltf) => {
     activeAsset = gltf.scene;
     activeAsset.traverse((node) => {
       if (!node.isMesh) return;
@@ -172,7 +183,7 @@ function selectModel(id) {
   }, (error) => {
     console.error(error);
     setLoading(false);
-    errorLabel.textContent = `Le fichier ${activeModel.glb} est probablement un pointeur Git LFS. Récupère les objets LFS pour afficher le modèle.`;
+    errorLabel.textContent = `Le fichier ${glbUrl(activeModel)} n'a pas pu être chargé. Vérifie ta connexion puis réessaie.`;
     errorState.hidden = false;
   });
 }

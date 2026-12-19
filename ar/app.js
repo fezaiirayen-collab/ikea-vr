@@ -416,4 +416,13 @@ $("#scan-file").addEventListener("change", async (e) => {
 });
 
 // ---------- Démarrage ----------
-select(ownObjects.at(-1) ? ownObjects.at(-1) : CATALOG[0], !!ownObjects.length);
+// Lien direct depuis la page d'accueil : ?objet=<id>&variante=<n>
+const params = new URLSearchParams(location.search);
+const linked = CATALOG.find((c) => c.id === params.get("objet"));
+if (linked) {
+  const v = Number(params.get("variante"));
+  if (Number.isInteger(v) && v >= 0 && v < linked.variants.length) linked.variant = v;
+  select(linked, false);
+} else {
+  select(ownObjects.at(-1) ? ownObjects.at(-1) : CATALOG[0], !!ownObjects.length);
+}

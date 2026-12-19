@@ -9,6 +9,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
   </head>
   <body>
     <main class="app-shell">
@@ -32,7 +40,7 @@
 
         <div class="sidebar-footer">
           <span class="status-dot"></span>
-          <span>Dataset local</span>
+          <a href="https://github.com/IKEA/IKEA3DAssemblyDataset" target="_blank" rel="noopener" style="color:inherit" title="© Inter IKEA Systems B.V., licence CC BY-NC-SA 4.0">IKEA 3D Assembly Dataset · CC BY-NC-SA 4.0</a>
           <span class="footer-separator">•</span>
           <span>WebXR ready</span>
         </div>
@@ -88,9 +96,9 @@
             </div>
           </article>
           <article class="detail-card">
-            <p class="eyebrow">FORMAT</p>
-            <strong>GLB / glTF</strong>
-            <span>Matériaux inclus</span>
+            <p class="eyebrow">RÉALITÉ AUGMENTÉE</p>
+            <a id="ar-link" href="ar/">Voir chez moi ↗</a>
+            <span>Taille réelle, sur téléphone</span>
           </article>
           <article class="detail-card">
             <p class="eyebrow">DOCUMENTATION</p>

@@ -1,4 +1,4 @@
-name: Deploy IKEA VR viewer
+name: Deploy Zarkech3D
 
 on:
   push:

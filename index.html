@@ -1,114 +1,255 @@
 <!doctype html>
 <html lang="fr">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0d1117" />
-    <title>IKEA 3D Assembly — VR viewer</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css" />
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-        }
-      }
-    </script>
-  </head>
-  <body>
-    <main class="app-shell">
-      <aside class="sidebar">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">I</div>
-          <div>
-            <p class="eyebrow">3D ASSEMBLY DATASET</p>
-            <h1>Room<span>3D</span></h1>
-          </div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f3f7fa" />
+  <meta name="description" content="Zarkech3D : découvrez nos objets en 3D à 360° et posez-les chez vous en réalité augmentée, à taille réelle." />
+  <title>Zarkech3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=4" />
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+  <div class="app">
+
+    <!-- ============ 1 · Accueil ============ -->
+    <section class="screen" id="screen-home" data-screen="home">
+      <header class="top">
+        <h1 class="brand"><span class="logo" aria-hidden="true">Z</span><span>Zarkech<b>3D</b></span></h1>
+      </header>
+
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Rechercher des produits" autocomplete="off" />
+      </label>
+
+      <div class="chips" id="chips" role="tablist" aria-label="Catégories"></div>
+
+      <a class="promo" href="showroom.html">
+        <div>
+          <h2>Visitez le showroom en VR</h2>
+          <p>Promenez-vous parmi nos pièces</p>
+          <span class="pill">Entrer</span>
+        </div>
+        <svg class="promo-art" viewBox="0 0 80 96" aria-hidden="true"><path d="M30 8h20v18c14 6 22 18 22 34 0 20-14 30-32 30S8 80 8 60c0-16 8-28 22-34z"/></svg>
+      </a>
+
+      <div class="section-head">
+        <h2 id="grid-title">Nouveautés</h2>
+        <span class="count" id="grid-count"></span>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="empty" id="grid-empty" hidden>Aucun produit ne correspond à votre recherche.</p>
+    </section>
+
+    <!-- ============ 2 · Fiche produit ============ -->
+    <section class="screen" id="screen-product" data-screen="product" hidden>
+      <div class="stage">
+        <model-viewer id="viewer"
+          alt="Produit en 3D"
+          ar
+          ar-modes="scene-viewer webxr quick-look"
+          ar-scale="fixed"
+          camera-controls
+          touch-action="pan-y"
+          auto-rotate
+          auto-rotate-delay="1500"
+          rotation-per-second="18deg"
+          shadow-intensity="0.9"
+          exposure="1.05"
+          environment-image="neutral"
+          interaction-prompt="none">
+          <button slot="ar-button" type="button" hidden></button>
+          <button class="dim" slot="hotspot-w" data-position="0 0 0" data-normal="0 0 1" tabindex="-1"></button>
+          <button class="dim" slot="hotspot-h" data-position="0 0 0" data-normal="1 0 0" tabindex="-1"></button>
+          <button class="dim" slot="hotspot-d" data-position="0 0 0" data-normal="1 0 0" tabindex="-1"></button>
+          <div class="ar-hint searching" id="ar-hint-search">Bougez doucement le téléphone vers le sol…</div>
+          <div class="ar-hint placed">Glissez pour déplacer, pincez pour tourner</div>
+        </model-viewer>
+        <button class="round back" id="back" type="button" aria-label="Retour">
+          <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button class="round fav" id="fav" type="button" aria-label="Ajouter aux favoris" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+        </button>
+        <button class="tag dims-toggle" id="dims-toggle" type="button" aria-pressed="false">Cotes</button>
+        <span class="tag tag-dark">3D · 360°</span>
+        <div class="loading" id="loading"><span></span>Chargement…</div>
+      </div>
+
+      <div class="sheet">
+        <p class="kicker" id="p-kind"></p>
+        <h2 class="p-name" id="p-name"></h2>
+        <p class="p-sub" id="p-sub"></p>
+        <p class="p-price" id="p-price"></p>
+
+        <div id="variants-box" hidden>
+          <p class="label" id="variants-label">Modèle</p>
+          <div class="variants" id="variants"></div>
         </div>
 
-        <div class="sidebar-heading">
-          <div>
-            <p class="eyebrow">COLLECTION</p>
-            <h2>Meubles</h2>
-          </div>
-          <span id="model-count" class="count-pill">6</span>
-        </div>
-        <div id="model-list" class="model-list" aria-label="Modèles disponibles"></div>
+        <dl class="specs">
+          <div><dt>Largeur</dt><dd id="dim-w">—</dd></div>
+          <div><dt>Profondeur</dt><dd id="dim-d">—</dd></div>
+          <div><dt>Hauteur</dt><dd id="dim-h">—</dd></div>
+        </dl>
 
-        <div class="sidebar-footer">
-          <span class="status-dot"></span>
-          <a href="https://github.com/IKEA/IKEA3DAssemblyDataset" target="_blank" rel="noopener" style="color:inherit" title="© Inter IKEA Systems B.V., licence CC BY-NC-SA 4.0">IKEA 3D Assembly Dataset · CC BY-NC-SA 4.0</a>
-          <span class="footer-separator">•</span>
-          <span>WebXR ready</span>
-        </div>
-      </aside>
-
-      <section class="workspace">
-        <header class="topbar">
-          <div>
-            <p class="eyebrow">EXPLORATION IMMERSIVE</p>
-            <h2 id="topbar-title">Chargement du modèle…</h2>
-          </div>
-          <div class="topbar-actions">
-            <button id="reset-view" class="button button-secondary" type="button">Réinitialiser la vue</button>
-            <button id="fullscreen" class="icon-button" type="button" aria-label="Passer en plein écran" data-tooltip="Plein écran">↗</button>
-          </div>
-        </header>
-
-        <div id="viewer-shell" class="viewer-shell">
-          <div id="viewer" class="viewer" aria-label="Visualiseur 3D interactif"></div>
-          <div class="viewer-gradient" aria-hidden="true"></div>
-
-          <div class="viewer-toolbar glass-panel">
-            <button id="toggle-rotate" class="toolbar-button is-active" type="button" aria-pressed="true">Rotation auto</button>
-            <button id="toggle-grid" class="toolbar-button is-active" type="button" aria-pressed="true">Repère</button>
-            <button id="toggle-wireframe" class="toolbar-button" type="button" aria-pressed="false">Structure</button>
-          </div>
-
-          <div class="viewer-hint glass-panel">
-            <span class="hint-icon">✦</span>
-            <span>Glisser pour tourner · Molette pour zoomer</span>
-          </div>
-
-          <div id="loading" class="loading-state glass-panel" role="status" aria-live="polite">
-            <div class="loader-ring"></div>
-            <span id="loading-label">Chargement du modèle…</span>
-          </div>
-
-          <div id="error-state" class="error-state glass-panel" role="alert" hidden>
-            <strong>Impossible de charger ce modèle</strong>
-            <span id="error-label">Vérifie que le serveur local est démarré.</span>
-          </div>
-
-          <div id="vr-slot" class="vr-slot" aria-label="Contrôle de réalité virtuelle"></div>
-        </div>
-
-        <section class="details-grid" aria-label="Détails du modèle">
-          <article class="model-summary">
-            <div class="summary-image-wrap"><img id="model-image" class="summary-image" alt="" /></div>
-            <div>
-              <p id="model-category" class="eyebrow">MEUBLE IKEA</p>
-              <h3 id="model-name">—</h3>
-              <p id="model-description" class="muted">—</p>
+        <!-- Réglages d'un objet scanné -->
+        <div class="tools" id="tools" hidden>
+          <label class="field">Nom
+            <input id="tool-name" type="text" maxlength="40" />
+          </label>
+          <label class="field">Hauteur réelle (cm)
+            <span class="row">
+              <input id="tool-height" type="text" inputmode="decimal" placeholder="ex. 75" autocomplete="off" />
+              <button class="btn small" id="tool-apply" type="button">Corriger</button>
+            </span>
+          </label>
+          <p class="hint">Si le scan n'a pas la bonne taille, mesurez l'objet et entrez sa vraie hauteur : tout est remis à l'échelle.</p>
+          <div class="field">Où le poser
+            <div class="seg" id="tool-placement">
+              <button type="button" data-v="floor">Au sol</button>
+              <button type="button" data-v="wall">Au mur</button>
             </div>
-          </article>
-          <article class="detail-card">
-            <p class="eyebrow">RÉALITÉ AUGMENTÉE</p>
-            <a id="ar-link" href="ar/">Voir chez moi ↗</a>
-            <span>Taille réelle, sur téléphone</span>
-          </article>
-          <article class="detail-card">
-            <p class="eyebrow">DOCUMENTATION</p>
-            <a id="manual-link" href="#" target="_blank" rel="noreferrer">Ouvrir la notice ↗</a>
-            <span id="manual-number">PDF d’assemblage</span>
-          </article>
-        </section>
-      </section>
-    </main>
+          </div>
+          <button class="btn danger" id="tool-delete" type="button">Supprimer cet objet</button>
+        </div>
 
-    <script type="module" src="./app.js?v=2"></script>
-  </body>
+        <button class="btn outline" id="ar-btn" type="button">
+          <svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>
+          Voir chez moi
+        </button>
+        <button class="btn primary" id="add-btn" type="button">Ajouter au panier</button>
+
+        <p class="delivery" id="delivery"><span>Livraison à domicile</span><span>Retrait à l'atelier</span></p>
+      </div>
+    </section>
+
+    <!-- ============ Favoris ============ -->
+    <section class="screen" id="screen-favs" data-screen="favs" hidden>
+      <header class="top"><h1 class="title">Favoris</h1></header>
+      <div class="grid" id="fav-grid"></div>
+      <div class="empty-state" id="fav-empty">
+        <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+        <p><strong>Aucun favori</strong>Touchez le cœur sur une fiche produit pour la retrouver ici.</p>
+      </div>
+    </section>
+
+    <!-- ============ 4 · Panier ============ -->
+    <section class="screen" id="screen-cart" data-screen="cart" hidden>
+      <header class="top"><h1 class="title">Panier <span id="cart-count"></span></h1></header>
+      <ul class="cart" id="cart-list"></ul>
+      <div class="empty-state" id="cart-empty">
+        <svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+        <p><strong>Votre panier est vide</strong>Ajoutez des produits depuis l'accueil.</p>
+      </div>
+      <div id="cart-footer">
+        <h2 class="label-lg">Mode de réception</h2>
+        <div class="reception" id="reception">
+          <button type="button" data-v="delivery"><strong>Livraison</strong><span>À domicile</span></button>
+          <button type="button" data-v="pickup"><strong>Retrait atelier</strong><span>Gratuit</span></button>
+        </div>
+        <dl class="totals">
+          <div><dt>Sous-total</dt><dd id="subtotal"></dd></div>
+          <div class="total"><dt>Total</dt><dd id="total"></dd></div>
+        </dl>
+        <button class="btn primary" id="order-btn" type="button">Commander</button>
+      </div>
+    </section>
+
+    <!-- ============ Profil ============ -->
+    <section class="screen" id="screen-profile" data-screen="profile" hidden>
+      <header class="top"><h1 class="title">Profil</h1></header>
+
+      <button class="scan-card" id="scan-open" type="button">
+        <span class="scan-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M12 7 8 9.2v4.6L12 16l4-2.2V9.2z"/></svg>
+        </span>
+        <span><strong>Scanner un objet</strong><small>Table, chaise… en 360°, puis voyez-le chez vous</small></span>
+      </button>
+
+      <h2 class="label-lg">Mes objets scannés</h2>
+      <div class="grid" id="scan-grid"></div>
+      <p class="muted-note" id="scan-empty">Vos scans restent enregistrés sur ce téléphone.</p>
+
+      <h2 class="label-lg">À propos</h2>
+      <ul class="menu">
+        <li><button type="button" id="credits-open">Crédits et licences<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></li>
+      </ul>
+      <p class="muted-note">Zarkech3D · voir nos objets chez vous, à taille réelle.</p>
+    </section>
+
+    <!-- ============ Barre de navigation ============ -->
+    <nav class="tabbar" aria-label="Navigation">
+      <a href="#/" data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Accueil</a>
+      <a href="showroom.html" data-tab="showroom"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg>Showroom</a>
+      <a href="#/favoris" data-tab="favs"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Favoris</a>
+      <a href="#/panier" data-tab="cart"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>Panier<span class="badge" id="cart-badge" hidden></span></a>
+      <a href="#/profil" data-tab="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</a>
+    </nav>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Ouvrir sur le téléphone (ordinateur sans réalité augmentée) -->
+  <dialog id="qr-dialog" class="dialog">
+    <div class="dialog-body center">
+      <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+      <h2>Ouvrez sur votre téléphone</h2>
+      <p>La réalité augmentée fonctionne sur iPhone (Safari) et Android (Chrome). Scannez ce code avec l'appareil photo.</p>
+      <div class="qr-code" id="qr-code"></div>
+    </div>
+  </dialog>
+
+  <!-- Commande -->
+  <dialog id="order-dialog" class="dialog">
+    <div class="dialog-body">
+      <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+      <h2>Votre commande</h2>
+      <ul class="order-lines" id="order-lines"></ul>
+      <p class="order-mode" id="order-mode"></p>
+      <p class="hint">La commande en ligne n'est pas encore ouverte. Montrez ce récapitulatif à l'atelier Zarkech ou contactez-nous pour la finaliser.</p>
+      <button class="btn primary" type="button" data-close>Compris</button>
+    </div>
+  </dialog>
+
+  <!-- Scanner un objet -->
+  <dialog id="scan-dialog" class="dialog">
+    <div class="dialog-body">
+      <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+      <h2>Scanner un objet</h2>
+      <ol class="steps">
+        <li><strong>Installez une appli de scan gratuite</strong>
+          <span>Elle transforme vos photos en objet 3D.</span>
+          <span class="apps"><em>Polycam</em><em>Scaniverse</em><em>KIRI Engine</em></span></li>
+        <li><strong>Faites le tour de l'objet</strong>
+          <span>Bonne lumière, objet dégagé : un tour en hauteur, un à mi-hauteur, un en bas.</span></li>
+        <li><strong>Exportez en GLB</strong>
+          <span>Dans l'appli : Exporter → format « GLB », puis enregistrez le fichier.</span></li>
+        <li><strong>Importez-le ici</strong>
+          <span>Vous pourrez le voir à 360°, corriger sa taille et le poser chez vous.</span></li>
+      </ol>
+      <button class="btn primary" id="scan-import" type="button">Importer un fichier .glb</button>
+      <input id="scan-file" type="file" accept=".glb,model/gltf-binary" hidden />
+      <p class="error" id="scan-error"></p>
+    </div>
+  </dialog>
+
+  <!-- Crédits -->
+  <dialog id="credits-dialog" class="dialog">
+    <div class="dialog-body">
+      <button class="close" type="button" data-close aria-label="Fermer">✕</button>
+      <h2>Crédits et licences</h2>
+      <p>Les modèles 3D des meubles (table, tabouret, escabeau, caissons) proviennent de l'« IKEA 3D Assembly Dataset » © Inter IKEA Systems B.V., sous licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. Ils ont été renommés et compressés pour le web (géométrie Draco, textures 1024 px). Cette licence interdit leur usage commercial.</p>
+      <p>Affichage 3D et réalité augmentée : model-viewer (Google, licence Apache 2.0) et three.js (licence MIT).</p>
+      <button class="btn primary" type="button" data-close>Fermer</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="app.js?v=4"></script>
+</body>
 </html>

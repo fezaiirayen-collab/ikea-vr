@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b2540" />
+  <title>Showroom · Zarkech3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --ink: #0b2540; --ink-2: #4b6278; --accent: #17a2b8; --line: #dbe6ee; font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: var(--ink); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #e6f1f6; }
+    .shell { position: relative; max-width: 440px; height: 100%; margin: 0 auto; overflow: hidden; }
+    @media (min-width: 600px) {
+      body { background: linear-gradient(160deg, #e9f3f8, #cfe2ec); }
+      .shell { box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgba(11, 37, 64, 0.18); }
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .bar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px; padding: max(16px, env(safe-area-inset-top)) 16px 16px; pointer-events: none; }
+    .bar > * { pointer-events: auto; }
+    .back { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 10px 30px rgba(11, 37, 64, 0.12); color: var(--ink); }
+    .back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .bar h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .bar h1 small { display: block; color: var(--ink-2); font-size: 12px; font-weight: 600; letter-spacing: 0; }
+    .hint { position: absolute; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; background: rgba(11, 37, 64, 0.85); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .loading { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; justify-items: center; color: var(--ink-2); font-weight: 600; font-size: 14px; background: #e6f1f6; transition: opacity .4s; }
+    .loading span { width: 30px; height: 30px; border: 3px solid #d2e9f1; border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+    .loading.done { opacity: 0; pointer-events: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* Bouton VR de three.js, restylé */
+    #VRButton { left: 50% !important; bottom: calc(24px + env(safe-area-inset-bottom)) !important; width: auto !important; min-width: 200px; padding: 14px 22px !important; border: 0 !important; border-radius: 999px !important; background: var(--ink) !important; color: #fff !important; font: 700 14px "Plus Jakarta Sans", sans-serif !important; opacity: 1 !important; transform: translateX(-50%); }
+    #VRButton[disabled], #VRButton:disabled { background: #fff !important; color: var(--ink-2) !important; box-shadow: 0 10px 30px rgba(11, 37, 64, 0.12); }
+  </style>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <div class="bar">
+      <a class="back" href="./#/" aria-label="Retour à l'accueil"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></a>
+      <h1>Showroom<small>Touchez un objet pour voir sa fiche</small></h1>
+    </div>
+    <div class="hint" id="hint">Glissez pour regarder autour</div>
+    <div class="loading" id="loading"><span></span><div id="loading-text">Chargement du showroom…</div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+    import { VRButton } from "three/addons/webxr/VRButton.js";
+
+    // Pièces exposées (mêmes fichiers que l'appli). « on » : posé sur un autre objet.
+    const ITEMS = [
+      { id: "tabouret-medina", name: "Tabouret Medina", src: "models/tabouret-medina.glb" },
+      { id: "escabeau-sidi-bou", name: "Escabeau Sidi Bou", src: "models/escabeau-sidi-bou.glb" },
+      { id: "table-carthage", name: "Table Carthage", src: "models/table-carthage.glb" },
+      { id: "caisson-jasmin", name: "Caisson Jasmin", src: "models/caisson-jasmin.glb" },
+      { id: "commode-jasmin", name: "Commode Jasmin", src: "models/commode-jasmin.glb" },
+      { id: "ordinateur-asus-tuf", name: "ASUS TUF Gaming", src: "models/ordinateur-asus-tuf.glb", on: "table-carthage" },
+      { id: "tableau-joconde", name: "Tableau La Joconde", src: "models/tableau-joconde-l.glb", wall: true },
+    ];
+
+    const shell = document.getElementById("shell");
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.xr.enabled = true;
+    shell.prepend(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#e6f1f6");
+    scene.fog = new THREE.Fog("#e6f1f6", 7, 16);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+    // Le visiteur se tient à l'origine (position de départ en VR) ; les objets l'entourent en arc.
+    const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 50);
+    camera.position.set(0, 1.75, 1.9);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.5, -1.4);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.minDistance = 1.2;
+    controls.maxDistance = 7;
+    controls.maxPolarAngle = Math.PI * 0.49;
+
+    // Pièce : sol, murs, lumières
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshStandardMaterial({ color: "#efe6d8", roughness: 0.9 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    const rug = new THREE.Mesh(new THREE.RingGeometry(1.75, 2.85, 96, 1, Math.PI * 0.12, Math.PI * 0.76), new THREE.MeshStandardMaterial({ color: "#cfe7ee", roughness: 1 }));    rug.rotation.x = -Math.PI / 2;
+    rug.position.y = 0.003;
+    rug.receiveShadow = true;
+    scene.add(rug);
+    const wallMat = new THREE.MeshStandardMaterial({ color: "#f7f3ec", roughness: 0.95 });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.2), wallMat);
+    wall.position.set(0, 1.6, -3.6);
+    wall.receiveShadow = true;
+    scene.add(wall);
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.9), new THREE.MeshStandardMaterial({ color: "#0b2540", roughness: 0.9 }));
+    band.position.set(0, 0.45, -3.59);
+    scene.add(band);
+
+    scene.add(new THREE.HemisphereLight("#ffffff", "#d9cbb6", 0.9));
+    const sun = new THREE.DirectionalLight("#ffffff", 1.6);
+    sun.position.set(2.5, 5, 2.5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 15 });
+    sun.shadow.bias = -0.0005;
+    scene.add(sun);
+
+    function label(text) {
+      const c = document.createElement("canvas");
+      const ctx = c.getContext("2d");
+      const font = "700 44px 'Plus Jakarta Sans', sans-serif";
+      ctx.font = font;
+      const w = Math.ceil(ctx.measureText(text).width) + 56;
+      c.width = w; c.height = 84;
+      ctx.font = font;
+      ctx.fillStyle = "rgba(11,37,64,0.88)";
+      ctx.beginPath(); ctx.roundRect(0, 0, w, 84, 42); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textBaseline = "middle";
+      ctx.fillText(text, 28, 44);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+      s.scale.set(w / 84 * 0.11, 0.11, 1);
+      s.renderOrder = 10;
+      return s;
+    }
+
+    // Chargement
+    const draco = new DRACOLoader().setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
+    const loader = new GLTFLoader().setDRACOLoader(draco);
+    const loadingText = document.getElementById("loading-text");
+    let done = 0;
+    const placed = {};
+    const pickables = [];
+
+    const results = await Promise.all(ITEMS.map((item) => loader.loadAsync(item.src).then((g) => {
+      loadingText.textContent = `Chargement du showroom… ${++done}/${ITEMS.length}`;
+      return { item, root: g.scene };
+    }).catch(() => null)));
+
+    const floorItems = results.filter((r) => r && !r.item.on && !r.item.wall);
+    const radius = 2.3;
+    floorItems.forEach((r, i) => {
+      const a = THREE.MathUtils.degToRad(-56 + (112 * i) / Math.max(floorItems.length - 1, 1));
+      place(r, new THREE.Vector3(Math.sin(a) * radius, 0, -Math.cos(a) * radius), true);
+    });
+    results.filter((r) => r && r.item.on).forEach((r) => {
+      const base = placed[r.item.on];
+      if (base) place(r, new THREE.Vector3(base.position.x, base.userData.top, base.position.z), false);
+    });
+    results.filter((r) => r && r.item.wall).forEach((r) => {
+      const box = new THREE.Box3().setFromObject(r.root);
+      const g = new THREE.Group();
+      const c = box.getCenter(new THREE.Vector3());
+      r.root.position.set(-c.x, -c.y, -box.min.z);
+      g.add(r.root);
+      g.position.set(0, 1.75, -3.6 + 0.01);
+      finish(r, g, 1.75 + (box.max.y - box.min.y) / 2 + 0.12);
+    });
+
+    function place(r, at, plinth) {
+      const box = new THREE.Box3().setFromObject(r.root);
+      const size = box.getSize(new THREE.Vector3());
+      const c = box.getCenter(new THREE.Vector3());
+      const g = new THREE.Group();
+      const lift = plinth ? 0.08 : 0;
+      r.root.position.set(-c.x, lift - box.min.y, -c.z);
+      g.add(r.root);
+      if (plinth) {
+        const rad = Math.max(size.x, size.z) / 2 + 0.14;
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad + 0.02, lift, 48), new THREE.MeshStandardMaterial({ color: "#9fd0dc", roughness: 0.6 }));
+        p.position.y = lift / 2;
+        p.castShadow = p.receiveShadow = true;
+        g.add(p);
+      }
+      g.position.copy(at);
+      g.lookAt(0, at.y, 0); // face au visiteur
+      g.userData.top = at.y + lift + size.y;
+      placed[r.item.id] = g;
+      finish(r, g, g.userData.top + 0.16);
+    }
+
+    function finish(r, g, labelY) {
+      r.root.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      g.userData.id = r.item.id;
+      const l = label(r.item.name);
+      l.position.set(0, labelY - g.position.y, 0);
+      if (!r.item.on) g.add(l);
+      scene.add(g);
+      pickables.push(g);
+    }
+
+    document.getElementById("loading").classList.add("done");
+    const vrButton = VRButton.createButton(renderer);
+    const FR = { "ENTER VR": "Entrer en VR", "EXIT VR": "Quitter la VR", "VR NOT SUPPORTED": "VR : casque nécessaire", "VR NOT ALLOWED": "VR non autorisée" };
+    const translate = () => { const t = FR[vrButton.textContent]; if (t) vrButton.textContent = t; };
+    new MutationObserver(translate).observe(vrButton, { childList: true, characterData: true, subtree: true });
+    translate();
+    shell.append(vrButton);
+
+    // Toucher un objet → sa fiche produit
+    const ray = new THREE.Raycaster();
+    let down = null;
+    renderer.domElement.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY }; document.getElementById("hint").hidden = true; });
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1), camera);
+      const hit = ray.intersectObjects(pickables, true)[0];
+      let o = hit?.object;
+      while (o && !o.userData.id) o = o.parent;
+      if (o) location.href = `./#/p/${o.userData.id}`;
+    });
+
+    function resize() {
+      const w = shell.clientWidth, h = shell.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.fov = camera.aspect < 1 ? 72 : 50; // écran en hauteur : champ plus large
+      camera.updateProjectionMatrix();
+    }
+    addEventListener("resize", resize);
+    resize();
+
+    renderer.setAnimationLoop(() => {
+      if (!renderer.xr.isPresenting) controls.update();
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>

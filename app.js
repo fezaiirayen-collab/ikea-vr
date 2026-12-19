@@ -1,239 +1,585 @@
-// « three » est résolu par l'importmap de index.html (les modules d'exemple l'importent par ce nom).
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
-import { VRButton } from "three/addons/webxr/VRButton.js";
+// Zarkech3D — appli mobile : catalogue, fiche produit en 3D à 360°, « Voir chez moi » en
+// réalité augmentée à taille réelle, favoris, panier, et objets scannés par l'utilisateur
+// (fichiers .glb gardés sur le téléphone avec IndexedDB).
 
-// Modèles compressés servis par le site (ar/models/meubles). Les fichiers de Dataset/ ne sont
-// que des pointeurs Git LFS ; les notices PDF viennent du dépôt IKEA.
-const MODELS_DIR = "ar/models/meubles/";
-const models = [
-  { id: "lack", name: "LACK", subtitle: "Table d’appoint · blanc", description: "Table d’appoint 55 × 55 cm", file: "lack", pdf: "Dataset/LACK_30449908_55x55/pdf_documentation/AA-207276-4.pdf", manual: "AA-207276-4", ar: "lack" },
-  { id: "eket-small", name: "EKET", subtitle: "Petit caisson · blanc", description: "Caisson 35 × 25 × 35 cm", file: "eket-35x25x35", pdf: "Dataset/EKET_70332124_35x25x35/pdf_documentation/AA-1914763-5.pdf", manual: "AA-1914763-5", ar: "eket-small" },
-  { id: "eket-large", name: "EKET", subtitle: "Caisson 2 tiroirs · blanc", description: "Caisson 70 × 35 × 35 cm", file: "eket-70x35x35", pdf: "Dataset/EKET_00333947_70x35x35/pdf_documentation/AA-1914748-7.pdf", manual: "AA-1914748-7", ar: "eket-large" },
-  { id: "bekvam-eu", name: "BEKVÄM", subtitle: "Escabeau · noir · EU", description: "Escabeau BEKVÄM, modèle EU", file: "bekvam-eu", image: "bekvam", pdf: "Dataset/BEKVÄM_40463852/pdf_documentation/AA-323406-7.pdf", manual: "AA-323406-7", ar: "bekvam&variante=1" },
-  { id: "bekvam", name: "BEKVÄM", subtitle: "Escabeau · noir", description: "Escabeau BEKVÄM, modèle standard", file: "bekvam", pdf: "Dataset/BEKVÄM_30178884/pdf_documentation/AA-444158-9.pdf", manual: "AA-444158-9", ar: "bekvam" },
-  { id: "dalfred", name: "DALFRED", subtitle: "Tabouret de bar · noir", description: "Tabouret de bar DALFRED", file: "dalfred", pdf: "Dataset/DALFRED_60155602/pdf_documentation/AA-399492-11.pdf", manual: "AA-399492-11", ar: "dalfred" },
-  { id: "asus-tuf", name: "ASUS TUF", subtitle: "Ordinateur portable · Gaming", description: "Portable 15,6 pouces, écran ouvert", category: "OBJET · INFORMATIQUE", file: "asus-tuf-gaming", ar: "asus-tuf" }
+const $ = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+const viewer = $("#viewer");
+await customElements.whenDefined("model-viewer"); // le composant vient d'un CDN
+
+// ---------- Catalogue ----------
+// price : en dinars (DT). null = « Prix sur demande ». Les modèles sont en mètres = taille réelle.
+// placement : "floor" (sol ou table) ou "wall" (mur).
+const CATEGORIES = [
+  { id: "all", label: "Tout" },
+  { id: "tables", label: "Tables" },
+  { id: "assises", label: "Assises" },
+  { id: "rangement", label: "Rangement" },
+  { id: "deco", label: "Déco" },
+  { id: "hightech", label: "High-tech" },
 ];
 
-const DATASET_SOURCE = "https://raw.githubusercontent.com/IKEA/IKEA3DAssemblyDataset/main/";
-const glbUrl = (model) => `${MODELS_DIR}${model.file}.glb`;
-const imageUrl = (model) => `${MODELS_DIR}${model.image || model.file}.webp`;
+const CATALOG = [
+  {
+    id: "table-carthage", cat: "tables", name: "Table Carthage", kind: "Table d'appoint", sub: "Blanc laqué",
+    price: null, placement: "floor", poster: "models/table-carthage.webp",
+    variantLabel: "Format", variants: [{ label: "55 × 55", src: "models/table-carthage.glb" }],
+  },
+  {
+    id: "tabouret-medina", cat: "assises", name: "Tabouret Medina", kind: "Tabouret de bar", sub: "Noir",
+    price: null, placement: "floor", poster: "models/tabouret-medina.webp",
+    variantLabel: "Format", variants: [{ label: "Unique", src: "models/tabouret-medina.glb" }],
+  },
+  {
+    id: "escabeau-sidi-bou", cat: "assises", name: "Escabeau Sidi Bou", kind: "Escabeau", sub: "Noir",
+    price: null, placement: "floor", poster: "models/escabeau-sidi-bou.webp",
+    variantLabel: "Modèle", variants: [
+      { label: "Modèle 1", src: "models/escabeau-sidi-bou.glb" },
+      { label: "Modèle 2", src: "models/escabeau-sidi-bou-2.glb" },
+    ],
+  },
+  {
+    id: "caisson-jasmin", cat: "rangement", name: "Caisson Jasmin", kind: "Caisson", sub: "Blanc",
+    price: null, placement: "floor", poster: "models/caisson-jasmin.webp",
+    variantLabel: "Format", variants: [{ label: "35 × 25 × 35", src: "models/caisson-jasmin.glb" }],
+  },
+  {
+    id: "commode-jasmin", cat: "rangement", name: "Commode Jasmin", kind: "Caisson 2 tiroirs", sub: "Blanc",
+    price: null, placement: "floor", poster: "models/commode-jasmin.webp",
+    variantLabel: "Format", variants: [{ label: "70 × 35 × 35", src: "models/commode-jasmin.glb" }],
+  },
+  {
+    id: "ordinateur-asus-tuf", cat: "hightech", name: "ASUS TUF Gaming", kind: "Ordinateur portable", sub: "Écran 15,6 pouces",
+    price: null, placement: "floor", poster: "models/ordinateur-asus-tuf.webp",
+    variantLabel: "Format", variants: [{ label: "15,6 pouces", src: "models/ordinateur-asus-tuf.glb" }],
+  },
+  {
+    id: "tableau-joconde", cat: "deco", name: "Tableau La Joconde", kind: "Tableau encadré", sub: "Cadre doré",
+    price: null, placement: "wall", poster: "models/tableau-joconde.webp", defaultVariant: 2,
+    variantLabel: "Taille", variants: [
+      { label: "S", src: "models/tableau-joconde-s.glb" },
+      { label: "M", src: "models/tableau-joconde-m.glb" },
+      { label: "L", src: "models/tableau-joconde-l.glb" },
+    ],
+  },
+];
+const byId = (id) => CATALOG.find((c) => c.id === id);
 
-const viewer = document.querySelector("#viewer");
-const loading = document.querySelector("#loading");
-const loadingLabel = document.querySelector("#loading-label");
-const errorState = document.querySelector("#error-state");
-const errorLabel = document.querySelector("#error-label");
-const modelList = document.querySelector("#model-list");
-const modelGroup = new THREE.Group();
-const loader = new GLTFLoader();
-const dracoLoader = new DRACOLoader();
-dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
-loader.setDRACOLoader(dracoLoader);
-let activeModel = models[0];
-let activeAsset = null;
-let autoRotate = true;
-let gridVisible = true;
-let wireframe = false;
+// ---------- Petites aides ----------
+const fmtCm = (cm) => (cm < 10 ? cm.toFixed(1).replace(".", ",") : String(Math.round(cm)));
+const fmtPrice = (p) => (p == null ? "Prix sur demande" : `${p.toLocaleString("fr-FR")} DT`);
+const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein ou bloqué */ } };
+const icon = {
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+};
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x111a16);
-
-const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 100);
-camera.position.set(2.6, 1.7, 3.2);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.xr.enabled = true;
-viewer.appendChild(renderer.domElement);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.07;
-controls.minDistance = 0.5;
-controls.maxDistance = 12;
-controls.target.set(0, .7, 0);
-
-scene.add(modelGroup);
-scene.add(new THREE.HemisphereLight(0xe4f3de, 0x27372f, 2.3));
-const keyLight = new THREE.DirectionalLight(0xfff5df, 3.2);
-keyLight.position.set(3, 5, 4);
-keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(2048, 2048);
-scene.add(keyLight);
-const fillLight = new THREE.DirectionalLight(0xa7c7ff, 1.1);
-fillLight.position.set(-4, 2, -2);
-scene.add(fillLight);
-
-const ground = new THREE.Mesh(
-  new THREE.CircleGeometry(4.5, 96),
-  new THREE.MeshStandardMaterial({ color: 0x17231e, roughness: .92, metalness: 0 })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.015;
-ground.receiveShadow = true;
-scene.add(ground);
-
-const grid = new THREE.GridHelper(8, 32, 0x718e71, 0x34463b);
-grid.material.opacity = .3;
-grid.material.transparent = true;
-scene.add(grid);
-
-const vrButton = VRButton.createButton(renderer);
-vrButton.textContent = "Entrer en VR";
-document.querySelector("#vr-slot").appendChild(vrButton);
-
-function makeUrl(path) {
-  return DATASET_SOURCE + path.split("/").map(encodeURIComponent).join("/");
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
 }
 
-function createModelList() {
-  modelList.innerHTML = models.map((model) => `
-    <button class="model-option${model.id === activeModel.id ? " is-selected" : ""}" type="button" data-model-id="${model.id}" aria-pressed="${model.id === activeModel.id}">
-      <span class="model-thumb"><img src="${imageUrl(model)}" alt="" loading="lazy" /></span>
-      <span><strong>${model.name}</strong><span>${model.subtitle}</span></span>
-    </button>
-  `).join("");
-  modelList.querySelectorAll("[data-model-id]").forEach((button) => {
-    button.addEventListener("click", () => selectModel(button.dataset.modelId));
-  });
-}
-
-function updateDetails(model) {
-  document.querySelector("#topbar-title").textContent = `${model.name} · ${model.subtitle}`;
-  document.querySelector("#model-name").textContent = model.name;
-  document.querySelector("#model-description").textContent = model.description;
-  document.querySelector("#model-image").src = imageUrl(model);
-  document.querySelector("#model-image").alt = `${model.name} — ${model.subtitle}`;
-  document.querySelector("#model-category").textContent = model.category || "MEUBLE IKEA";
-  const manualLink = document.querySelector("#manual-link");
-  manualLink.closest("article").hidden = !model.pdf;
-  if (model.pdf) {
-    manualLink.href = makeUrl(model.pdf);
-    document.querySelector("#manual-number").textContent = model.manual;
-  }
-  document.querySelector("#ar-link").href = `ar/?objet=${model.ar}`;
-}
-
-function setLoading(isLoading, label = "Chargement du modèle…") {
-  loading.hidden = !isLoading;
-  loadingLabel.textContent = label;
-}
-
-function disposeAsset() {
-  if (!activeAsset) return;
-  activeAsset.traverse((node) => {
-    if (!node.isMesh) return;
-    node.geometry?.dispose();
-    if (Array.isArray(node.material)) node.material.forEach((material) => material.dispose());
-    else node.material?.dispose();
-  });
-  modelGroup.remove(activeAsset);
-  activeAsset = null;
-}
-
-function frameAsset(asset) {
-  const box = new THREE.Box3().setFromObject(asset);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  const maxDimension = Math.max(size.x, size.y, size.z);
-  const scale = 1.85 / maxDimension;
-  asset.scale.setScalar(scale);
-  asset.position.x = -center.x * scale;
-  asset.position.z = -center.z * scale;
-  asset.position.y = -box.min.y * scale;
-  const normalizedBox = new THREE.Box3().setFromObject(asset);
-  const normalizedCenter = normalizedBox.getCenter(new THREE.Vector3());
-  controls.target.set(normalizedCenter.x, Math.max(.55, normalizedCenter.y), normalizedCenter.z);
-  controls.maxDistance = 7;
-  controls.minDistance = .35;
-  controls.update();
-}
-
-function applyMaterialMode() {
-  modelGroup.traverse((node) => {
-    if (!node.isMesh) return;
-    const materials = Array.isArray(node.material) ? node.material : [node.material];
-    materials.forEach((material) => { material.wireframe = wireframe; });
-  });
-}
-
-function selectModel(id) {
-  const next = models.find((model) => model.id === id);
-  if (!next) return;
-  activeModel = next;
-  createModelList();
-  updateDetails(activeModel);
-  errorState.hidden = true;
-  setLoading(true);
-  disposeAsset();
-  loader.load(glbUrl(activeModel), (gltf) => {
-    activeAsset = gltf.scene;
-    activeAsset.traverse((node) => {
-      if (!node.isMesh) return;
-      node.castShadow = true;
-      node.receiveShadow = true;
+// ---------- Stockage des objets scannés ----------
+const store = await openStore();
+async function openStore() {
+  const memory = new Map(); // repli si IndexedDB est indisponible (navigation privée…)
+  const fallback = {
+    all: async () => [...memory.values()],
+    put: async (o) => void memory.set(o.id, o),
+    del: async (id) => void memory.delete(id),
+  };
+  if (!("indexedDB" in window)) return fallback;
+  try {
+    const db = await new Promise((res, rej) => {
+      const r = indexedDB.open("zarkech3d", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("objects", { keyPath: "id" });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      setTimeout(() => rej(new Error("IndexedDB ne répond pas")), 2500); // l'appli ne doit jamais rester bloquée
     });
-    modelGroup.add(activeAsset);
-    frameAsset(activeAsset);
-    applyMaterialMode();
-    setLoading(false);
-  }, (progress) => {
-    if (progress.total) setLoading(true, `Chargement ${Math.round(progress.loaded / progress.total * 100)} %`);
-  }, (error) => {
-    console.error(error);
-    setLoading(false);
-    errorLabel.textContent = `Le fichier ${glbUrl(activeModel)} n'a pas pu être chargé. Vérifie ta connexion puis réessaie.`;
-    errorState.hidden = false;
+    db.onversionchange = () => db.close();
+    const run = (mode, fn) => new Promise((res, rej) => {
+      const r = fn(db.transaction("objects", mode).objectStore("objects"));
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return {
+      all: async () => (await run("readonly", (s) => s.getAll())).sort((a, b) => a.created - b.created),
+      put: (o) => run("readwrite", (s) => s.put(o)),
+      del: (id) => run("readwrite", (s) => s.delete(id)),
+    };
+  } catch {
+    return fallback;
+  }
+}
+let scans = await store.all();
+const blobUrls = new Map();
+const urlFor = (o) => {
+  if (!blobUrls.has(o.id)) blobUrls.set(o.id, URL.createObjectURL(o.blob));
+  return blobUrls.get(o.id);
+};
+
+// ---------- État ----------
+let favs = new Set(load("zk-favs", []));
+let cart = load("zk-cart", []); // [{ id, v, qty }]
+let reception = load("zk-reception", "delivery");
+let category = "all";
+let query = "";
+let current = null; // { own, item, v }
+let measured = null; // { w, h, d } en cm, échelle comprise
+
+const variantOf = (item, v) => item.variants[Math.min(Math.max(v ?? item.defaultVariant ?? 0, 0), item.variants.length - 1)];
+
+// ---------- Cartes produits ----------
+function productCard(item, { addable = true } = {}) {
+  const wrap = document.createElement("div");
+  wrap.className = "card";
+  const a = document.createElement("a");
+  a.href = `#/p/${item.id}`;
+  a.style.textDecoration = "none";
+  a.innerHTML = `<div class="thumb"></div><strong></strong><div class="meta"></div>`;
+  $(".thumb", a).style.backgroundImage = `url("${item.poster}")`;
+  $("strong", a).textContent = item.name;
+  $(".meta", a).textContent = fmtPrice(item.price);
+  wrap.append(a);
+  if (addable) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "add";
+    b.setAttribute("aria-label", `Ajouter ${item.name} au panier`);
+    b.innerHTML = icon.plus;
+    b.addEventListener("click", () => addToCart(item.id, item.defaultVariant ?? 0));
+    wrap.append(b);
+  }
+  return wrap;
+}
+
+function scanCard(o) {
+  const a = document.createElement("a");
+  a.className = "card";
+  a.href = `#/scan/${o.id}`;
+  a.style.textDecoration = "none";
+  a.innerHTML = `<div class="thumb"></div><strong></strong><div class="meta">Mon scan</div>`;
+  const t = $(".thumb", a);
+  if (o.thumb) t.style.backgroundImage = `url("${o.thumb}")`;
+  else { t.classList.add("icon"); t.textContent = "◈"; }
+  $("strong", a).textContent = o.name;
+  return a;
+}
+
+// ---------- Accueil ----------
+function renderChips() {
+  const box = $("#chips");
+  box.innerHTML = "";
+  CATEGORIES.forEach((c) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.role = "tab";
+    b.textContent = c.label;
+    b.setAttribute("aria-selected", String(c.id === category));
+    b.addEventListener("click", () => { category = c.id; renderChips(); renderHome(); });
+    box.append(b);
   });
 }
 
-document.querySelector("#toggle-rotate").addEventListener("click", (event) => {
-  autoRotate = !autoRotate;
-  event.currentTarget.classList.toggle("is-active", autoRotate);
-  event.currentTarget.setAttribute("aria-pressed", String(autoRotate));
-});
-document.querySelector("#toggle-grid").addEventListener("click", (event) => {
-  gridVisible = !gridVisible;
-  grid.visible = gridVisible;
-  event.currentTarget.classList.toggle("is-active", gridVisible);
-  event.currentTarget.setAttribute("aria-pressed", String(gridVisible));
-});
-document.querySelector("#toggle-wireframe").addEventListener("click", (event) => {
-  wireframe = !wireframe;
-  applyMaterialMode();
-  event.currentTarget.classList.toggle("is-active", wireframe);
-  event.currentTarget.setAttribute("aria-pressed", String(wireframe));
-});
-document.querySelector("#reset-view").addEventListener("click", () => {
-  camera.position.set(2.6, 1.7, 3.2);
-  frameAsset(activeAsset);
-});
-document.querySelector("#fullscreen").addEventListener("click", () => {
-  document.querySelector("#viewer-shell").requestFullscreen?.();
-});
-
-function resize() {
-  const width = viewer.clientWidth;
-  const height = viewer.clientHeight;
-  camera.aspect = width / Math.max(height, 1);
-  camera.updateProjectionMatrix();
-  renderer.setSize(width, height, false);
+function renderHome() {
+  const q = norm(query.trim());
+  const list = CATALOG.filter((c) =>
+    (category === "all" || c.cat === category) &&
+    (!q || norm(`${c.name} ${c.kind} ${c.sub}`).includes(q)));
+  const grid = $("#grid");
+  grid.innerHTML = "";
+  list.forEach((c) => grid.append(productCard(c)));
+  $("#grid-empty").hidden = list.length > 0;
+  $("#grid-title").textContent = category === "all" && !q ? "Nouveautés" : (CATEGORIES.find((c) => c.id === category)?.label || "Résultats");
+  if (q) $("#grid-title").textContent = "Résultats";
+  $("#grid-count").textContent = `${list.length} produit${list.length > 1 ? "s" : ""}`;
 }
-window.addEventListener("resize", resize);
-resize();
-createModelList();
-updateDetails(activeModel);
-selectModel(activeModel.id);
+$("#search").addEventListener("input", (e) => { query = e.target.value; renderHome(); });
 
-renderer.setAnimationLoop(() => {
-  if (autoRotate && !renderer.xr.isPresenting) modelGroup.rotation.y += 0.0025;
-  controls.update();
-  renderer.render(scene, camera);
+// ---------- Fiche produit ----------
+function openProduct(item, own, v) {
+  const placement = item.placement || "floor";
+  const scale = own ? item.scale || 1 : 1;
+  current = { item, own, v: own ? 0 : item.variants.indexOf(variantOf(item, v)) };
+  measured = null;
+
+  $("#loading").hidden = false;
+  ["#dim-w", "#dim-d", "#dim-h"].forEach((s) => ($(s).textContent = "—"));
+  viewer.setAttribute("ar-placement", placement);
+  // Android : Scene Viewer (appli Google) est le plus fiable, mais il lui faut une URL publique.
+  // Les objets scannés n'en ont pas : WebXR (Android) et Quick Look (iPhone).
+  viewer.setAttribute("ar-modes", own ? "webxr quick-look" : "scene-viewer webxr quick-look");
+  viewer.setAttribute("scale", `${scale} ${scale} ${scale}`);
+  viewer.cameraOrbit = placement === "wall" ? "0deg 90deg auto" : "35deg 70deg auto";
+  viewer.cameraTarget = "auto auto auto";
+  if (own) viewer.removeAttribute("poster");
+  else viewer.setAttribute("poster", item.poster);
+  const src = own ? urlFor(item) : item.variants[current.v].src;
+  if (viewer.getAttribute("src") !== src) viewer.setAttribute("src", src);
+  else { $("#loading").hidden = true; measure(); }
+  viewer.resetTurntableRotation?.();
+  viewer.jumpCameraToGoal?.();
+
+  $("#ar-hint-search").textContent = placement === "wall"
+    ? "Visez un mur bien éclairé, puis touchez-le pour y poser l'objet"
+    : "Bougez doucement le téléphone vers le sol…";
+
+  $("#p-kind").textContent = own ? "Mon objet scanné" : item.kind;
+  $("#p-name").textContent = item.name;
+  $("#p-sub").textContent = own ? "Importé depuis une appli de scan" : item.sub;
+  $("#p-price").hidden = own;
+  $("#p-price").textContent = own ? "" : fmtPrice(item.price);
+
+  const vbox = $("#variants-box");
+  vbox.hidden = own || item.variants.length < 2;
+  if (!vbox.hidden) {
+    $("#variants-label").innerHTML = `${item.variantLabel} : <strong></strong>`;
+    $("#variants-label strong").textContent = item.variants[current.v].label;
+    const box = $("#variants");
+    box.innerHTML = "";
+    item.variants.forEach((variant, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "variant";
+      b.setAttribute("aria-pressed", String(i === current.v));
+      b.innerHTML = `<strong></strong><span data-i="${i}"></span>`;
+      $("strong", b).textContent = variant.label;
+      b.addEventListener("click", () => {
+        history.replaceState(history.state, "", `#/p/${item.id}/${i}`); // pas de nouvelle entrée d'historique
+        route();
+      });
+      box.append(b);
+    });
+  }
+
+  $("#fav").hidden = own;
+  $("#fav").setAttribute("aria-pressed", String(!own && favs.has(item.id)));
+  $("#add-btn").hidden = own;
+  $("#delivery").hidden = own;
+  $("#tools").hidden = !own;
+  if (own) {
+    $("#tool-name").value = item.name;
+    $("#tool-height").value = "";
+    $$("#tool-placement button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === placement)));
+  }
+}
+
+function measure() {
+  if (!current) return;
+  const size = viewer.getDimensions(); // mètres, échelle comprise
+  const c = viewer.getBoundingBoxCenter();
+  const w = size.x * 100, h = size.y * 100, d = size.z * 100;
+  measured = { w, h, d };
+  $("#dim-w").textContent = `${fmtCm(w)} cm`;
+  $("#dim-d").textContent = `${fmtCm(d)} cm`;
+  $("#dim-h").textContent = `${fmtCm(h)} cm`;
+  if (!current.own) $("#p-sub").textContent = `${current.item.sub} · ${fmtCm(w)} × ${fmtCm(d)} × ${fmtCm(h)} cm`;
+
+  // Cotes sur le modèle : positions dans le repère du modèle (avant mise à l'échelle)
+  const s = current.own ? current.item.scale || 1 : 1;
+  const hx = size.x / 2 / s, hy = size.y / 2 / s, hz = size.z / 2 / s;
+  const cx = c.x / s, cy = c.y / s, cz = c.z / s;
+  const wall = (current.item.placement || "floor") === "wall";
+  viewer.updateHotspot({ name: "hotspot-w", position: `${cx}m ${cy - hy}m ${cz + hz}m` });
+  viewer.updateHotspot({ name: "hotspot-h", position: `${cx + hx}m ${cy}m ${cz + hz}m` });
+  viewer.updateHotspot({ name: "hotspot-d", position: `${cx + hx}m ${cy - hy}m ${cz}m` });
+  $('[slot="hotspot-w"]', viewer).textContent = `↔ ${fmtCm(w)} cm`;
+  $('[slot="hotspot-h"]', viewer).textContent = `↕ ${fmtCm(h)} cm`;
+  const dEl = $('[slot="hotspot-d"]', viewer);
+  dEl.textContent = `⤢ ${fmtCm(d)} cm`;
+  dEl.style.visibility = wall ? "hidden" : "";
+
+  const span = $(`#variants [data-i="${current.v}"]`);
+  if (span && !current.own) span.textContent = `${fmtCm(w)} × ${fmtCm(h)} cm`;
+
+  // Scan sans échelle fiable : on invite à corriger
+  if (current.own && (h > 400 || h < 2)) {
+    $("#p-sub").textContent = "La taille semble fausse : entrez la vraie hauteur ci-dessous.";
+  }
+}
+
+viewer.addEventListener("load", () => {
+  $("#loading").hidden = true;
+  measure();
+  if (current?.own && !current.item.thumb) saveThumb(current.item);
 });
+viewer.addEventListener("error", () => {
+  $("#loading").hidden = true;
+  $("#p-sub").textContent = "Impossible de lire ce modèle 3D.";
+});
+
+async function saveThumb(item) {
+  try {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const bmp = await createImageBitmap(await viewer.toBlob({ mimeType: "image/png" }));
+    const c = document.createElement("canvas");
+    const k = 320 / Math.max(bmp.width, bmp.height);
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#e3f1f6";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    item.thumb = c.toDataURL("image/jpeg", 0.82);
+    await store.put(item);
+  } catch { /* vignette facultative */ }
+}
+
+$("#back").addEventListener("click", () => {
+  if (history.state?.inApp) history.back();
+  else location.hash = "#/";
+});
+
+$("#fav").addEventListener("click", () => {
+  if (!current || current.own) return;
+  const id = current.item.id;
+  if (favs.has(id)) { favs.delete(id); toast("Retiré des favoris"); }
+  else { favs.add(id); toast("Ajouté aux favoris"); }
+  save("zk-favs", [...favs]);
+  $("#fav").setAttribute("aria-pressed", String(favs.has(id)));
+});
+
+$("#dims-toggle").addEventListener("click", (e) => {
+  const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+  e.currentTarget.setAttribute("aria-pressed", String(on));
+  viewer.classList.toggle("show-dims", on);
+});
+
+$("#add-btn").addEventListener("click", () => current && !current.own && addToCart(current.item.id, current.v));
+
+// ---------- Réalité augmentée ----------
+let arAsked = 0; // l'échec n'est signalé que juste après un appui sur « Voir chez moi »
+$("#ar-btn").addEventListener("click", () => {
+  if (viewer.canActivateAR) { arAsked = Date.now(); viewer.activateAR(); return; }
+  const box = $("#qr-code");
+  box.innerHTML = "";
+  try {
+    const qr = qrcode(0, "M");
+    qr.addData(location.href);
+    qr.make();
+    box.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 0 });
+  } catch { box.textContent = location.href; }
+  $("#qr-dialog").showModal();
+});
+
+viewer.addEventListener("ar-status", (e) => {
+  if (e.detail.status === "failed" && Date.now() - arAsked < 60000) {
+    arAsked = 0;
+    alert("La réalité augmentée n'a pas pu démarrer. Sur Android, installez « Google Play Services for AR » ; sur iPhone, ouvrez la page dans Safari.");
+  }
+});
+
+// ---------- Réglages d'un objet scanné ----------
+$("#tool-name").addEventListener("change", async (e) => {
+  if (!current?.own) return;
+  current.item.name = e.target.value.trim() || "Mon objet";
+  $("#p-name").textContent = current.item.name;
+  await store.put(current.item);
+});
+
+async function applyHeight() {
+  if (!current?.own || !measured) return;
+  const target = parseFloat(String($("#tool-height").value).replace(",", "."));
+  if (!(target > 0)) return;
+  const item = current.item;
+  item.scale = (item.scale || 1) * (target / measured.h);
+  viewer.setAttribute("scale", `${item.scale} ${item.scale} ${item.scale}`);
+  await store.put(item);
+  await viewer.updateComplete;
+  await viewer.updateFraming?.();
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  measure();
+  $("#tool-height").value = "";
+  toast("Taille corrigée");
+}
+$("#tool-apply").addEventListener("click", applyHeight);
+$("#tool-height").addEventListener("keydown", (e) => { if (e.key === "Enter") applyHeight(); });
+
+$$("#tool-placement button").forEach((b) => b.addEventListener("click", async () => {
+  if (!current?.own) return;
+  current.item.placement = b.dataset.v;
+  await store.put(current.item);
+  openProduct(current.item, true);
+}));
+
+$("#tool-delete").addEventListener("click", async () => {
+  if (!current?.own) return;
+  if (!confirm(`Supprimer « ${current.item.name} » de ce téléphone ?`)) return;
+  const id = current.item.id;
+  await store.del(id);
+  if (blobUrls.has(id)) { URL.revokeObjectURL(blobUrls.get(id)); blobUrls.delete(id); }
+  scans = scans.filter((o) => o.id !== id);
+  current = null;
+  viewer.removeAttribute("src");
+  location.replace("#/profil");
+});
+
+// ---------- Import d'un scan ----------
+$("#scan-open").addEventListener("click", () => { $("#scan-error").textContent = ""; $("#scan-dialog").showModal(); });
+$("#scan-import").addEventListener("click", () => $("#scan-file").click());
+$("#scan-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  if (String.fromCharCode(...head) !== "glTF") {
+    $("#scan-error").textContent = "Ce fichier n'est pas un .glb. Dans l'appli de scan, choisissez l'export « GLB ».";
+    return;
+  }
+  const item = {
+    id: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()),
+    name: file.name.replace(/\.glb$/i, "").slice(0, 40) || "Mon objet",
+    blob: file, scale: 1, placement: "floor", created: Date.now(),
+  };
+  try { await store.put(item); }
+  catch { toast("Pas assez de place : l'objet ne sera pas gardé"); }
+  scans.push(item);
+  $("#scan-dialog").close();
+  location.hash = `#/scan/${item.id}`;
+});
+
+// ---------- Favoris ----------
+function renderFavs() {
+  const list = CATALOG.filter((c) => favs.has(c.id));
+  const grid = $("#fav-grid");
+  grid.innerHTML = "";
+  list.forEach((c) => grid.append(productCard(c)));
+  $("#fav-empty").hidden = list.length > 0;
+}
+
+// ---------- Panier ----------
+function addToCart(id, v) {
+  const line = cart.find((l) => l.id === id && l.v === v);
+  if (line) line.qty += 1;
+  else cart.push({ id, v, qty: 1 });
+  saveCart();
+  toast(`${byId(id).name} ajouté au panier`);
+}
+
+function saveCart() {
+  cart = cart.filter((l) => byId(l.id) && l.qty > 0);
+  save("zk-cart", cart);
+  const n = cart.reduce((s, l) => s + l.qty, 0);
+  $("#cart-badge").hidden = n === 0;
+  $("#cart-badge").textContent = n;
+}
+
+function cartTotal() {
+  if (cart.some((l) => byId(l.id).price == null)) return null;
+  return cart.reduce((s, l) => s + byId(l.id).price * l.qty, 0);
+}
+
+function renderCart() {
+  const list = $("#cart-list");
+  list.innerHTML = "";
+  cart.forEach((l) => {
+    const item = byId(l.id);
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <a class="thumb" href="#/p/${item.id}/${l.v}" aria-hidden="true" tabindex="-1"></a>
+      <a href="#/p/${item.id}/${l.v}"><strong></strong><small></small><div class="price"></div></a>
+      <div class="stepper"><button type="button" data-d="-1" aria-label="Retirer un">−</button><span></span><button type="button" data-d="1" aria-label="Ajouter un">+</button></div>`;
+    $(".thumb", li).style.backgroundImage = `url("${item.poster}")`;
+    $("strong", li).textContent = item.name;
+    $("small", li).textContent = item.variants.length > 1 ? `${item.sub} · ${item.variants[l.v].label}` : item.sub;
+    $(".price", li).textContent = fmtPrice(item.price);
+    $(".stepper span", li).textContent = l.qty;
+    $$(".stepper button", li).forEach((b) => b.addEventListener("click", () => {
+      l.qty += Number(b.dataset.d);
+      saveCart();
+      renderCart();
+    }));
+    list.append(li);
+  });
+  const n = cart.reduce((s, l) => s + l.qty, 0);
+  $("#cart-count").textContent = n ? `(${n})` : "";
+  $("#cart-empty").hidden = cart.length > 0;
+  $("#cart-footer").hidden = cart.length === 0;
+  $$("#reception button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === reception)));
+  const total = cartTotal();
+  $("#subtotal").textContent = total == null ? "Sur demande" : fmtPrice(total);
+  $("#total").textContent = total == null ? "Sur demande" : fmtPrice(total);
+}
+
+$$("#reception button").forEach((b) => b.addEventListener("click", () => {
+  reception = b.dataset.v;
+  save("zk-reception", reception);
+  renderCart();
+}));
+
+$("#order-btn").addEventListener("click", () => {
+  const ul = $("#order-lines");
+  ul.innerHTML = "";
+  cart.forEach((l) => {
+    const item = byId(l.id);
+    const li = document.createElement("li");
+    li.innerHTML = "<strong></strong><span></span>";
+    $("strong", li).textContent = `${l.qty} × ${item.name}${item.variants.length > 1 ? ` (${item.variants[l.v].label})` : ""}`;
+    $("span", li).textContent = fmtPrice(item.price == null ? null : item.price * l.qty);
+    ul.append(li);
+  });
+  $("#order-mode").textContent = reception === "pickup" ? "Retrait à l'atelier (gratuit)" : "Livraison à domicile";
+  $("#order-dialog").showModal();
+});
+
+// ---------- Profil ----------
+function renderProfile() {
+  const grid = $("#scan-grid");
+  grid.innerHTML = "";
+  scans.forEach((o) => grid.append(scanCard(o)));
+  $("#scan-empty").textContent = scans.length
+    ? "Vos scans restent enregistrés sur ce téléphone."
+    : "Aucun objet scanné pour l'instant. Vos scans restent enregistrés sur ce téléphone.";
+}
+$("#credits-open").addEventListener("click", () => $("#credits-dialog").showModal());
+
+// ---------- Fenêtres ----------
+$$("dialog").forEach((d) => {
+  d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+  $$("[data-close]", d).forEach((b) => b.addEventListener("click", () => d.close()));
+});
+
+// ---------- Navigation ----------
+let lastView = "";
+function show(screen, tab, view = screen) {
+  $$(".screen").forEach((s) => (s.hidden = s.dataset.screen !== screen));
+  $$(".tabbar a").forEach((a) => a.classList.toggle("is-active", a.dataset.tab === tab));
+  if (view !== lastView) window.scrollTo(0, 0); // un changement de variante garde la position
+  lastView = view;
+}
+
+function route() {
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  const [page, id, v] = parts;
+  if (page === "p" && byId(id)) {
+    show("product", "home", `p/${id}`);
+    openProduct(byId(id), false, v === undefined ? undefined : Number(v));
+    return;
+  }
+  if (page === "scan") {
+    const o = scans.find((s) => s.id === id);
+    if (o) { show("product", "profile", `scan/${id}`); openProduct(o, true); return; }
+  }
+  if (page === "favoris") { renderFavs(); show("favs", "favs"); return; }
+  if (page === "panier") { renderCart(); show("cart", "cart"); return; }
+  if (page === "profil") { renderProfile(); show("profile", "profile"); return; }
+  renderHome();
+  show("home", "home");
+}
+
+// Marque les pages ouvertes depuis l'appli, pour que « Retour » revienne à la page d'avant.
+window.addEventListener("hashchange", () => {
+  if (!history.state?.inApp) history.replaceState({ inApp: true }, "");
+  route();
+});
+
+renderChips();
+saveCart();
+route();

@@ -14,7 +14,8 @@ const models = [
   { id: "eket-large", name: "EKET", subtitle: "Caisson 2 tiroirs · blanc", description: "Caisson 70 × 35 × 35 cm", file: "eket-70x35x35", pdf: "Dataset/EKET_00333947_70x35x35/pdf_documentation/AA-1914748-7.pdf", manual: "AA-1914748-7", ar: "eket-large" },
   { id: "bekvam-eu", name: "BEKVÄM", subtitle: "Escabeau · noir · EU", description: "Escabeau BEKVÄM, modèle EU", file: "bekvam-eu", image: "bekvam", pdf: "Dataset/BEKVÄM_40463852/pdf_documentation/AA-323406-7.pdf", manual: "AA-323406-7", ar: "bekvam&variante=1" },
   { id: "bekvam", name: "BEKVÄM", subtitle: "Escabeau · noir", description: "Escabeau BEKVÄM, modèle standard", file: "bekvam", pdf: "Dataset/BEKVÄM_30178884/pdf_documentation/AA-444158-9.pdf", manual: "AA-444158-9", ar: "bekvam" },
-  { id: "dalfred", name: "DALFRED", subtitle: "Tabouret de bar · noir", description: "Tabouret de bar DALFRED", file: "dalfred", pdf: "Dataset/DALFRED_60155602/pdf_documentation/AA-399492-11.pdf", manual: "AA-399492-11", ar: "dalfred" }
+  { id: "dalfred", name: "DALFRED", subtitle: "Tabouret de bar · noir", description: "Tabouret de bar DALFRED", file: "dalfred", pdf: "Dataset/DALFRED_60155602/pdf_documentation/AA-399492-11.pdf", manual: "AA-399492-11", ar: "dalfred" },
+  { id: "asus-tuf", name: "ASUS TUF", subtitle: "Ordinateur portable · Gaming", description: "Portable 15,6 pouces, écran ouvert", category: "OBJET · INFORMATIQUE", file: "asus-tuf-gaming", ar: "asus-tuf" }
 ];
 
 const DATASET_SOURCE = "https://raw.githubusercontent.com/IKEA/IKEA3DAssemblyDataset/main/";
@@ -110,8 +111,13 @@ function updateDetails(model) {
   document.querySelector("#model-description").textContent = model.description;
   document.querySelector("#model-image").src = imageUrl(model);
   document.querySelector("#model-image").alt = `${model.name} — ${model.subtitle}`;
-  document.querySelector("#manual-link").href = makeUrl(model.pdf);
-  document.querySelector("#manual-number").textContent = model.manual;
+  document.querySelector("#model-category").textContent = model.category || "MEUBLE IKEA";
+  const manualLink = document.querySelector("#manual-link");
+  manualLink.closest("article").hidden = !model.pdf;
+  if (model.pdf) {
+    manualLink.href = makeUrl(model.pdf);
+    document.querySelector("#manual-number").textContent = model.manual;
+  }
   document.querySelector("#ar-link").href = `ar/?objet=${model.ar}`;
 }
 

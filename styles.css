@@ -68,7 +68,7 @@ button { color: inherit; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .error-state { flex-direction: column; align-items: flex-start; max-width: 340px; color: #f5b4a6; }
 .error-state span { color: var(--muted); font-size: 11px; }
-.loading-state[hidden], .error-state[hidden] { display: none; }
+.loading-state[hidden], .error-state[hidden], .detail-card[hidden] { display: none; }
 .vr-slot { position: absolute; right: 18px; bottom: 18px; z-index: 3; }
 .vr-slot button { padding: 10px 13px !important; border: 1px solid rgba(217,245,124,.38) !important; border-radius: 9px !important; background: var(--lime) !important; color: #1a2513 !important; font: 600 12px "DM Sans", sans-serif !important; }
 
